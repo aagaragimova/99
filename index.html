@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mario Grammar Game</title>
+
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+  font-family: Arial;
+}
+
+#game {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+}
+
+/* PLAYER */
+#player {
+  position: absolute;
+  width: 80px;
+  height: 80px;
+  left: 50%;
+  top: 80%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  transition: 0.05s linear;
+}
+
+#player img {
+  width: 100%;
+}
+
+/* LIVES */
+#lives {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  font-size: 30px;
+}
+
+/* ITEMS */
+.item {
+  position: absolute;
+  width: 60px;
+  height: 60px;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+/* BOXES */
+#questionBox, #endScreen {
+  position: absolute;
+  top: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: white;
+  padding: 25px;
+  border-radius: 18px;
+  text-align: center;
+  z-index: 20;
+  display: none;
+  min-width: 280px;
+  font-size: 20px;
+}
+
+#answers button {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  padding: 14px;
+  font-size: 18px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  background: #f0f0f0;
+}
+
+#answers button:hover {
+  background: #ddd;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+
+  <div id="player">
+    <img src="https://i.ibb.co/ymB77F4H/3.png">
+  </div>
+
+  <div id="lives"></div>
+
+  <div id="questionBox">
+    <p id="questionText"></p>
+    <div id="answers"></div>
+  </div>
+
+  <div id="endScreen">
+    <h2 id="endText"></h2>
+    <button onclick="restartGame()">Start Again</button>
+  </div>
+
+</div>
+
+<script>
+let game = document.getElementById("game");
+let player = document.getElementById("player");
+let livesDisplay = document.getElementById("lives");
+let questionBox = document.getElementById("questionBox");
+let questionText = document.getElementById("questionText");
+let answersDiv = document.getElementById("answers");
+let endScreen = document.getElementById("endScreen");
+let endText = document.getElementById("endText");
+
+let lives = 3;
+let used = [];
+let correctCount = 0;
+
+let spawnInterval;
+let intervals = []; // ✅ FIX: track all intervals
+let isQuestionOpen = false;
+
+let x = window.innerWidth / 2;
+let y = window.innerHeight * 0.8;
+
+updateLives();
+
+/* ===== LIVES ===== */
+function updateLives() {
+  livesDisplay.innerHTML = "❤️".repeat(lives);
+}
+
+/* ===== MOVE PLAYER ===== */
+game.addEventListener("mousemove", (e) => movePlayer(e.clientX, e.clientY));
+
+game.addEventListener("touchmove", (e) => {
+  let t = e.touches[0];
+  movePlayer(t.clientX, t.clientY);
+});
+
+function movePlayer(mx, my) {
+  x = mx;
+  y = my;
+  player.style.left = x + "px";
+  player.style.top = y + "px";
+}
+
+/* ===== QUESTIONS ===== */
+let questions = [
+  {q:"He ____ apples",a:["like","likes"],correct:"likes"},
+  {q:"She ____ apples",a:["like","likes"],correct:"likes"},
+  {q:"They ____ football",a:["play","plays"],correct:"play"},
+  {q:"I ____ pizza",a:["like","likes"],correct:"like"},
+  {q:"My dad ____ TV",a:["watch","watches"],correct:"watches"},
+  {q:"We ____ school",a:["go","goes"],correct:"go"},
+  {q:"He ____ up early",a:["get","gets"],correct:"gets"},
+  {q:"She ____ books",a:["read","reads"],correct:"reads"},
+  {q:"They ____ lunch",a:["have","has"],correct:"have"},
+  {q:"I ____ music",a:["love","loves"],correct:"love"}
+];
+
+function askQuestion() {
+  if (isQuestionOpen) return;
+  isQuestionOpen = true;
+
+  let index;
+  do {
+    index = Math.floor(Math.random() * questions.length);
+  } while (used.includes(index));
+
+  used.push(index);
+  let q = questions[index];
+
+  questionBox.style.display = "block";
+  questionText.innerText = q.q;
+  answersDiv.innerHTML = "";
+
+  q.a.forEach(ans => {
+    let btn = document.createElement("button");
+    btn.innerText = ans;
+
+    btn.onclick = () => {
+      questionBox.style.display = "none";
+      isQuestionOpen = false;
+
+      if (ans === q.correct) {
+        correctCount++;
+        if (correctCount >= 10) winGame();
+      } else {
+        lives--;
+        updateLives();
+        if (lives <= 0) loseGame();
+      }
+    };
+
+    answersDiv.appendChild(btn);
+  });
+}
+
+/* ===== WIN ===== */
+function winGame() {
+  clearInterval(spawnInterval);
+  endScreen.style.display = "block";
+  endText.innerText = "🎉 WELL DONE!";
+  startFireworks();
+}
+
+/* ===== LOSE ===== */
+function loseGame() {
+  clearInterval(spawnInterval);
+  endScreen.style.display = "block";
+  endText.innerText = "💀 GAME OVER";
+}
+
+/* ===== CONFETTI ===== */
+function startFireworks() {
+  let emojis = ["🎊","🎉","✨"];
+  let i = 0;
+
+  let interval = setInterval(() => {
+    let f = document.createElement("div");
+    f.innerText = emojis[Math.floor(Math.random()*emojis.length)];
+
+    f.style.position = "absolute";
+    f.style.left = "50%";
+    f.style.top = "50%";
+    f.style.transform = "translate(-50%, -50%)";
+    f.style.marginLeft = (Math.random()*500-250)+"px";
+    f.style.marginTop = (Math.random()*500-250)+"px";
+    f.style.fontSize = (25 + Math.random()*30) + "px";
+    f.style.zIndex = 999;
+
+    game.appendChild(f);
+    setTimeout(()=>f.remove(),1200);
+
+    i++;
+    if (i > 50) clearInterval(interval);
+  },40);
+}
+
+/* ===== ITEMS ===== */
+function spawnItem() {
+  let item = document.createElement("div");
+  item.classList.add("item");
+
+  let types = ["bad","heart","question","sentence"];
+  let type = types[Math.floor(Math.random()*types.length)];
+
+  if (type==="bad") item.style.backgroundImage="url('https://i.ibb.co/ymB77F4H/3.png')";
+  if (type==="heart") item.style.backgroundImage="url('https://i.ibb.co/N6FSD9R5/4.png')";
+  if (type==="question") item.style.backgroundImage="url('https://i.ibb.co/tp6PRGBQ/16.png')";
+  if (type==="sentence") item.style.backgroundImage="url('https://i.ibb.co/tp6PRGBQ/16.png')";
+
+  item.style.left = Math.random()*window.innerWidth+"px";
+  item.style.top = "0px";
+
+  game.appendChild(item);
+
+  let fall = setInterval(() => {
+
+    let top = parseInt(item.style.top || 0);
+    item.style.top = (top + 5) + "px";
+
+    let r1 = item.getBoundingClientRect();
+    let r2 = player.getBoundingClientRect();
+
+    if (
+      r1.bottom > r2.top &&
+      r1.left < r2.right &&
+      r1.right > r2.left
+    ) {
+
+      if (type==="bad") lives--;
+      if (type==="heart") lives++;
+      if (type==="question") askQuestion();
+      if (type==="sentence") askQuestion();
+
+      updateLives();
+
+      clearInterval(fall);
+      item.remove();
+
+      if (lives <= 0) loseGame();
+    }
+
+    if (top > window.innerHeight + 50) {
+      clearInterval(fall);
+      item.remove();
+    }
+
+  },30);
+
+  intervals.push(fall);
+}
+
+/* ===== SPAWN ===== */
+function startSpawning() {
+  clearInterval(spawnInterval);
+  spawnInterval = setInterval(spawnItem, 2500);
+}
+startSpawning();
+
+/* ===== RESTART ===== */
+function restartGame() {
+
+  lives = 3;
+  used = [];
+  correctCount = 0;
+  isQuestionOpen = false;
+
+  updateLives();
+
+  questionBox.style.display = "none";
+  endScreen.style.display = "none";
+
+  document.querySelectorAll(".item").forEach(el => el.remove());
+
+  intervals.forEach(i => clearInterval(i));
+  intervals = [];
+
+  x = window.innerWidth / 2;
+  y = window.innerHeight * 0.8;
+
+  player.style.left = x + "px";
+  player.style.top = y + "px";
+
+  startSpawning();
+}
+</script>
+
+</body>
+</html>
